@@ -1,8 +1,8 @@
-/* eslint-disable @typescript-eslint/no-unused-vars */
-/* eslint-disable react-hooks/exhaustive-deps */
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
+import { allSlots, DEMO_VISITOR_ID, findFloor } from "@/lib/demo";
+import { useDemo } from "../DemoProvider";
 import BookingModal from "./BookingModal"; 
 
 type Slot = {
@@ -11,52 +11,24 @@ type Slot = {
   status: "Available" | "Booked" | "Occupied";
   isBookedByMe: boolean; 
 };
-type UserProps = {
-  _id: string;
-  name: string;
-};
-
 type FloorDetailProps = {
   floor: {
     id: string; // lotId
     mallName: string;
     floorName: string;
   };
-  user: UserProps; 
   onBack: () => void;
 };
 
-export default function UserFloorDetailView({ floor, user, onBack }: FloorDetailProps) {
-  const [slots, setSlots] = useState<Slot[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+export default function UserFloorDetailView({ floor, onBack }: FloorDetailProps) {
+  const { session } = useDemo();
+  const currentFloor = findFloor(session, floor.id);
+  const slots: Slot[] = currentFloor?.slots.map((slot) => ({
+    ...slot, isBookedByMe: slot.bookedBy === DEMO_VISITOR_ID,
+  })) ?? [];
   const [selectedSlot, setSelectedSlot] = useState<Slot | null>(null);
   
-  const [userHasBooking, setUserHasBooking] = useState(false);
-
-  // dan mengecek apakah user sudah punya booking.
-  const fetchSlots = async () => {
-    setLoading(true);
-    try {
-      const res = await fetch(`/api/parking-slots/public?lotId=${floor.id}`);
-      if (!res.ok) throw new Error("Gagal mengambil data slot");
-      const data = await res.json();
-      setSlots(data);
-
-      // Cek apakah ada slot di data yang 'isBookedByMe'
-      const hasBooking = data.some((slot: Slot) => slot.isBookedByMe);
-      setUserHasBooking(hasBooking);
-      
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Terjadi kesalahan");
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    fetchSlots();
-  }, [floor.id]);
+  const userHasBooking = session ? allSlots(session).some((slot) => slot.bookedBy === DEMO_VISITOR_ID) : false;
 
   const getStatusColor = (slot: Slot) => {
     // Jika slot adalah booking milik user
@@ -80,10 +52,9 @@ export default function UserFloorDetailView({ floor, user, onBack }: FloorDetail
     }
   };
   
-  // Setelah sukses booking/unbooking, refresh data slot
+  // Data slot diperbarui otomatis dari demo store.
   const handleModalSuccess = () => {
     setSelectedSlot(null);
-    fetchSlots(); 
   };
 
   return (
@@ -101,8 +72,8 @@ export default function UserFloorDetailView({ floor, user, onBack }: FloorDetail
         <div className="flex items-center gap-2"><div className="w-5 h-5 rounded bg-red-600"></div><span className="text-sm">Occupied</span></div>
       </div>
 
-      {loading && <p className="text-center">Loading slots...</p>}
-      {error && <p className="text-center text-red-600">{error}</p>}
+      {!currentFloor && <p role="status" className="text-center text-gray-600">Lantai ini sudah dihapus. Kembali ke daftar mall.</p>}
+      {currentFloor && slots.length === 0 && <p className="text-center text-gray-600">Belum ada slot. Tambahkan melalui tampilan admin.</p>}
 
       <div className="flex flex-wrap justify-center gap-4 p-4 bg-white rounded-lg shadow">
         {slots.map((slot, index) => (

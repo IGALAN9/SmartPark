@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useDemo } from "../../DemoProvider";
 
 type AddMallModalProps = {
   onClose: () => void;
@@ -8,28 +9,20 @@ type AddMallModalProps = {
 };
 
 export default function AddMallModal({ onClose, onSuccess }: AddMallModalProps) {
+  const { dispatch } = useDemo();
   const [name, setName] = useState("");
   const [address, setAddress] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
   // Fungsi untuk menangani submit form
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
     setError("");
 
     try {
-      const res = await fetch("/api/malls", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, address }),
-      });
-
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.error || "Gagal menambahkan mall");
-      }
+      dispatch({ type: "add-mall", name, address });
       
       onSuccess(); 
 
@@ -49,10 +42,12 @@ export default function AddMallModal({ onClose, onSuccess }: AddMallModalProps) 
         </h3>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
+            <label htmlFor="mall-name" className="block text-sm font-medium text-gray-700 mb-1">
               Mall Name
             </label>
             <input
+              id="mall-name"
+              maxLength={100}
               type="text"
               value={name}
               onChange={(e) => setName(e.target.value)}
@@ -61,10 +56,12 @@ export default function AddMallModal({ onClose, onSuccess }: AddMallModalProps) 
             />
           </div>
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
+            <label htmlFor="mall-address" className="block text-sm font-medium text-gray-700 mb-1">
               Mall Address
             </label>
             <input
+              id="mall-address"
+              maxLength={300}
               type="text"
               value={address}
               onChange={(e) => setAddress(e.target.value)}

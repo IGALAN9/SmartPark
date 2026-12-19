@@ -1,7 +1,8 @@
-/* eslint-disable react-hooks/exhaustive-deps */
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
+import { findFloor } from "@/lib/demo";
+import { useDemo } from "../../DemoProvider";
 import UpdateSlotModal from "./UpdateSlotModal"; 
 
 type Slot = {
@@ -20,55 +21,25 @@ type FloorDetailProps = {
 };
 
 export default function FloorDetailView({ floor, onBack }: FloorDetailProps) {
-  const [slots, setSlots] = useState<Slot[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  const { session, dispatch } = useDemo();
+  const currentFloor = findFloor(session, floor.id);
+  const slots = currentFloor?.slots ?? [];
   const [selectedSlot, setSelectedSlot] = useState<Slot | null>(null);
 
-  // Fetch slots untuk lantai ini
-  const fetchSlots = async () => {
-    setLoading(true);
-    try {
-      const res = await fetch(`/api/parking-slots?lotId=${floor.id}`);
-      if (!res.ok) throw new Error("Gagal mengambil data slot");
-      const data = await res.json();
-      setSlots(data);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Terjadi kesalahan");
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  // Ambil data saat komponen pertama kali dimuat
-  useEffect(() => {
-    fetchSlots();
-  }, [floor.id]);
-
   // Menangani penambahan slot parkir baru
-  const handleAddSlot = async () => {
+  const handleAddSlot = () => {
     try {
-      const res = await fetch("/api/parking-slots", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ lotId: floor.id }),
-      });
-      if (!res.ok) throw new Error("Gagal menambah slot");
-      fetchSlots(); // Refresh data untuk menampilkan slot baru
+      dispatch({ type: "add-slot", floorId: floor.id });
     } catch (e) {
       alert(e instanceof Error ? e.message : "Terjadi kesalahan");
     }
   };
 
   // Menangani penghapusan slot parkir
-  const handleDeleteSlot = async (slotId: string, slotCode: string) => {
+  const handleDeleteSlot = (slotId: string, slotCode: string) => {
     if (!window.confirm(`Yakin ingin menghapus slot "${slotCode}"?`)) return;
     try {
-      const res = await fetch(`/api/parking-slots/${slotId}`, {
-        method: "DELETE",
-      });
-      if (!res.ok) throw new Error("Gagal menghapus slot");
-      fetchSlots(); // Refresh data
+      dispatch({ type: "delete-slot", slotId });
     } catch (e) {
       alert(e instanceof Error ? e.message : "Terjadi kesalahan");
     }
@@ -87,10 +58,9 @@ export default function FloorDetailView({ floor, onBack }: FloorDetailProps) {
     setSelectedSlot(slot);
   };
   
-  // Setelah modal sukses, refresh data slot
+  // Data slot diperbarui otomatis dari demo store.
   const handleModalSuccess = () => {
     setSelectedSlot(null);
-    fetchSlots(); // Refresh grid
   };
 
   return (
@@ -120,8 +90,7 @@ export default function FloorDetailView({ floor, onBack }: FloorDetailProps) {
         </div>
       </div>
 
-      {loading && <p className="text-center">Loading slots...</p>}
-      {error && <p className="text-center text-red-600">{error}</p>}
+      {!currentFloor && <p role="status" className="text-center text-gray-600">Lantai ini sudah dihapus. Kembali ke daftar mall.</p>}
 
       <div className="flex flex-wrap justify-center gap-4 p-4 bg-white rounded-lg shadow">
         
@@ -148,6 +117,7 @@ export default function FloorDetailView({ floor, onBack }: FloorDetailProps) {
         
         <button
           onClick={handleAddSlot}
+          disabled={!currentFloor}
           className="w-16 h-16 rounded-lg bg-gray-200 text-gray-600 font-bold text-3xl flex items-center justify-center hover:bg-gray-300"
           title="Add new slot"
         >

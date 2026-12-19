@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useDemo } from "../../DemoProvider";
 
 type Slot = {
   _id: string;
@@ -15,10 +16,11 @@ type UpdateSlotModalProps = {
 };
 
 export default function UpdateSlotModal({ slot, onClose, onSuccess }: UpdateSlotModalProps) {
+  const { dispatch } = useDemo();
   const [loading, setLoading] = useState(false);
 
   // Fungsi untuk mengupdate status slot
-  const handleUpdate = async (newStatus: Slot["status"]) => {
+  const handleUpdate = (newStatus: Slot["status"]) => {
     if (slot.status === newStatus) {
       onClose();
       return;
@@ -26,16 +28,7 @@ export default function UpdateSlotModal({ slot, onClose, onSuccess }: UpdateSlot
 
     setLoading(true);
     try {
-      const res = await fetch(`/api/parking-slots/${slot._id}/status`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ status: newStatus }),
-      });
-
-      if (!res.ok) {
-        const data = await res.json().catch(() => ({}));
-        throw new Error(data.error || "Gagal update status");
-      }
+      dispatch({ type: "update-slot", slotId: slot._id, status: newStatus });
       
       onSuccess(); 
     } catch (e) {

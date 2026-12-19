@@ -1,21 +1,13 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
+import Link from "next/link";
+import { mallSummaries } from "@/lib/demo";
+import { useDemo } from "../DemoProvider";
 import AddMallModal from "./admin/AddMallModal";
 import FloorDetailView from "./admin/FloorDetailView"; 
 
-type FloorData = {
-  id: string;
-  name: string;
-  available: number;
-  total: number;
-};
-type MallData = {
-  id: string;
-  name: string;
-  address: string;
-  floors: FloorData[];
-};
+type MallData = ReturnType<typeof mallSummaries>[number];
 
 type AdminDashboardProps = {
   user: {
@@ -24,6 +16,8 @@ type AdminDashboardProps = {
 };
 
 export default function AdminDashboard({ user }: AdminDashboardProps) {
+  const { session, dispatch } = useDemo();
+  const malls = mallSummaries(session);
   const [viewingFloor, setViewingFloor] = useState<{
     id: string;
     mallName: string;
@@ -32,54 +26,24 @@ export default function AdminDashboard({ user }: AdminDashboardProps) {
   
   const [isModalOpen, setIsModalOpen] = useState(false); 
   const [editingMallId, setEditingMallId] = useState<string | null>(null); 
-  const [malls, setMalls] = useState<MallData[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
   const [isDeleting, setIsDeleting] = useState(false); 
 
-
-  // Fetch daftar mall dari API
-  const fetchMalls = async () => {
-    setLoading(true);
-    setError("");
-    try {
-      const res = await fetch("/api/malls"); 
-      if (!res.ok) {
-        throw new Error("Gagal mengambil data. Pastikan Anda login sebagai Admin.");
-      }
-      const data = await res.json();
-      setMalls(data);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Terjadi kesalahan");
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    if (!viewingFloor) {
-      fetchMalls();
-    }
-  }, [viewingFloor]); 
 
   // Menangani sukses penambahan mall
   const handleAddMallSuccess = () => {
     setIsModalOpen(false);
-    fetchMalls(); // Ambil ulang data
     alert("Mall berhasil ditambahkan!");
   };
 
   // Menangani penghapusan Mall (beserta cascade)
-  const handleDeleteMall = async (mallId: string, mallName: string) => {
+  const handleDeleteMall = (mallId: string, mallName: string) => {
     if (!window.confirm(`Yakin ingin menghapus "${mallName}"?\nSEMUA lantai dan slot di dalamnya akan terhapus permanen.`)) {
       return;
     }
     setIsDeleting(true);
     try {
-      const res = await fetch(`/api/malls/${mallId}`, { method: "DELETE" }); //
-      if (!res.ok) throw new Error("Gagal menghapus mall");
+      dispatch({ type: "delete-mall", mallId });
       alert(`"${mallName}" berhasil dihapus.`);
-      fetchMalls(); 
     } catch (e) {
       alert(e instanceof Error ? e.message : "Terjadi kesalahan");
     } finally {
@@ -88,16 +52,14 @@ export default function AdminDashboard({ user }: AdminDashboardProps) {
   };
 
   // Menangani penghapusan Floor
-  const handleDeleteFloor = async (floorId: string, floorName: string) => {
+  const handleDeleteFloor = (floorId: string, floorName: string) => {
     if (!window.confirm(`Yakin ingin menghapus "${floorName}"?\nSEMUA slot di dalamnya akan terhapus permanen.`)) {
       return;
     }
     setIsDeleting(true);
     try {
-      const res = await fetch(`/api/parking-lots/${floorId}`, { method: "DELETE" }); //
-      if (!res.ok) throw new Error("Gagal menghapus lantai");
+      dispatch({ type: "delete-floor", floorId });
       alert(`"${floorName}" berhasil dihapus.`);
-      fetchMalls(); 
     } catch (e) {
       alert(e instanceof Error ? e.message : "Terjadi kesalahan");
     } finally {
@@ -106,32 +68,11 @@ export default function AdminDashboard({ user }: AdminDashboardProps) {
   };
 
   // Menangani penambahan Floor otomatis
-  const handleAutoAddFloor = async (mall: MallData) => {
+  const handleAutoAddFloor = (mall: MallData) => {
     setIsDeleting(true); 
     
-    const nextFloorNum = mall.floors.length + 1;
-    const newFloorName = `Floor ${nextFloorNum}`;
-
     try {
-      const res = await fetch("/api/parking-lots", { //
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          mallId: mall.id,
-          floorLevel: newFloorName
-        }),
-      });
-
-      const data = await res.json();
-      if (!res.ok) {
-        if (data.error && data.error.includes("already exists")) {
-          alert(`Gagal: Lantai dengan nama "${newFloorName}" sudah ada.`);
-        } else {
-          throw new Error(data.error || "Gagal menambahkan lantai");
-        }
-      } else {
-        fetchMalls(); 
-      }
+      dispatch({ type: "add-floor", mallId: mall.id });
     } catch (e) {
       alert(e instanceof Error ? e.message : "Terjadi kesalahan");
     } finally {
@@ -158,12 +99,12 @@ export default function AdminDashboard({ user }: AdminDashboardProps) {
           <span className="font-semibold">{user.name}</span>!
         </p>
         <div className="flex flex-col sm:flex-row items-center justify-center gap-3 mt-4">
-          <a
-            href="./reports"
+          <Link
+            href="/reports"
             className="px-5 py-2 bg-indigo-50 text-indigo-700 rounded-full hover:bg-indigo-100"
           >
             Lihat Laporan
-          </a>
+          </Link>
         </div>
       </div>
 
@@ -181,10 +122,6 @@ export default function AdminDashboard({ user }: AdminDashboardProps) {
           </button>
         </div>
 
-        {loading && <div className="text-center p-8 text-lg">Memuat data parkir...</div>}
-        {error && <div className="text-center p-8 text-lg text-red-600">Error: {error}</div>}
-        
-        {!loading && !error && (
           <div className="space-y-6">
             {malls.length === 0 && (
               <p className="text-center text-gray-500">
@@ -193,7 +130,7 @@ export default function AdminDashboard({ user }: AdminDashboardProps) {
             )}
 
             {malls.map((mall) => (
-              <div key={mall.id} className="bg-white p-6 rounded-2xl shadow-md">
+              <div key={mall.id} data-demo-mall={mall.id} className="bg-white p-6 rounded-2xl shadow-md">
                 <div className="flex flex-col sm:flex-row justify-between sm:items-center">
                   <div>
                     <h3 className="text-2xl font-bold text-indigo-700">{mall.name}</h3>
@@ -268,7 +205,6 @@ export default function AdminDashboard({ user }: AdminDashboardProps) {
               </div>
             ))}
           </div>
-        )}
       </div>
 
       {isModalOpen && (

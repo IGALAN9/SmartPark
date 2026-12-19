@@ -1,3 +1,5 @@
+import DemoStartButton from "../DemoStartButton";
+
 export default function GuestLanding() {
   return (
     <section className="text-center space-y-5">
@@ -5,22 +7,14 @@ export default function GuestLanding() {
         SMARTPARK
       </h1>
       <p className="text-gray-600 text-lg">
-        Temukan pengalaman parkir cerdas bersama SmartPark 
+        Coba pengalaman parkir cerdas bersama SmartPark
       </p>
-      <div className="flex items-center justify-center gap-3 mt-4">
-        <a
-          href="/login"
-          className="px-6 py-2 rounded-full bg-indigo-600 text-white font-medium hover:opacity-90"
-        >
-          Login
-        </a>
-        <a
-          href="/register"
-          className="px-6 py-2 rounded-full bg-indigo-50 text-indigo-700 font-medium hover:bg-indigo-100"
-        >
-          Register
-        </a>
+      <div className="mx-auto max-w-lg space-y-2 rounded-2xl bg-white p-6 text-left text-sm text-gray-600 shadow-sm">
+        <p><strong>1.</strong> Mulai dengan contoh mall, lantai, dan slot yang sudah tersedia.</p>
+        <p><strong>2.</strong> Kelola data sebagai admin, lalu ganti ke pengguna untuk mencoba booking.</p>
+        <p><strong>3.</strong> Semua perubahan bersifat simulasi dan direset setelah 20 menit.</p>
       </div>
+      <DemoStartButton />
     </section>
   );
 }

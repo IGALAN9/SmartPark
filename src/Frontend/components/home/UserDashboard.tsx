@@ -1,20 +1,10 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
+import { mallSummaries } from "@/lib/demo";
+import { useDemo } from "../DemoProvider";
 import UserFloorDetailView from "./UserFloorDetailView"; 
 
-type FloorData = {
-  id: string;
-  name: string;
-  available: number;
-  total: number;
-};
-type MallData = {
-  id: string;
-  name: string;
-  address: string;
-  floors: FloorData[];
-};
 type UserProps = {
   _id: string; 
   name: string;
@@ -27,6 +17,8 @@ type UserDashboardProps = {
 
   // STATE UNTUK NAVIGASI
 export default function UserDashboard({ user }: UserDashboardProps) {
+  const { session } = useDemo();
+  const malls = mallSummaries(session);
   const [viewingFloor, setViewingFloor] = useState<{
     id: string;
     mallName: string;
@@ -34,52 +26,24 @@ export default function UserDashboard({ user }: UserDashboardProps) {
   } | null>(null);
   
   const [openMallId, setOpenMallId] = useState<string | null>(null);
-  const [malls, setMalls] = useState<MallData[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-
-  const fetchPublicMalls = async () => {
-    setLoading(true);
-    setError("");
-    try {
-      const res = await fetch("/api/malls/public");
-      if (!res.ok) throw new Error("Gagal mengambil data parkir.");
-      const data = await res.json();
-      setMalls(data);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Terjadi kesalahan");
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  // FETCH DATA SAAT KEMBALI DARI DETAIL VIEW
-  useEffect(() => {
-    if (!viewingFloor) {
-        fetchPublicMalls();
-    }
-  }, [viewingFloor]);
-
   // JIKA USER KLIK LANTAI, TAMPILKAN DETAIL VIEW
   if (viewingFloor) {
     return (
       <UserFloorDetailView
         floor={viewingFloor}
-        user={user} // Kirim info user
         onBack={() => setViewingFloor(null)}
       />
     );
   }
-
-  // TAMPILKAN DASHBOARD UTAMA (MALL LIST)
-  if (loading) return <div className="text-center p-8 text-lg">Mencari parkir tersedia...</div>;
-  if (error) return <div className="text-center p-8 text-lg text-red-600">Error: {error}</div>;
 
   return (
     <div className="w-full max-w-4xl mx-auto py-8 px-4">
       <h2 className="text-3xl font-bold text-center text-indigo-600 mb-6">
         Available Parking
       </h2>
+      <p className="mb-6 text-center text-sm text-gray-600">
+        Hai, {user.name}! Pilih mall dan lantai, lalu klik slot hijau untuk mencoba booking.
+      </p>
 
       <div className="space-y-6">
         {malls.length === 0 && (
@@ -89,7 +53,7 @@ export default function UserDashboard({ user }: UserDashboardProps) {
         )}
 
         {malls.map((mall) => (
-          <div key={mall.id} className="bg-white p-6 rounded-2xl shadow-md">
+          <div key={mall.id} data-demo-mall={mall.id} className="bg-white p-6 rounded-2xl shadow-md">
             <div className="flex flex-col sm:flex-row justify-between sm:items-center">
               <div>
                 <h3 className="text-2xl font-bold text-indigo-700">{mall.name}</h3>
@@ -105,6 +69,11 @@ export default function UserDashboard({ user }: UserDashboardProps) {
 
             <div className="mt-4 pt-4 border-t border-gray-200">
               <div className="flex flex-wrap gap-x-6 gap-y-2">
+                {mall.floors.map((floor) => (
+                  <span key={floor.id} className="font-medium text-gray-700">
+                    {floor.name} <strong>{floor.available}/{floor.total}</strong>
+                  </span>
+                ))}
               </div>
             </div>
 
@@ -125,10 +94,9 @@ export default function UserDashboard({ user }: UserDashboardProps) {
                         mallName: mall.name,
                         floorName: floor.name
                       })}
-                      disabled={floor.available === 0}
                       className="px-5 py-1 bg-white text-indigo-700 rounded-full text-sm shadow-sm hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
                     >
-                      {floor.available === 0 ? "Full" : "View Slots"}
+                      View Slots
                     </button>
                   </div>
                 )) : (

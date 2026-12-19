@@ -1,0 +1,71 @@
+{
+  "personas": {
+    "admin": { "name": "Demo Admin" },
+    "user": { "name": "Demo Pengguna" }
+  },
+  "malls": [
+    {
+      "name": "SmartPark Central",
+      "address": "Jl. Contoh Raya No. 1, Jakarta (data simulasi)",
+      "floors": [
+        {
+          "name": "Floor 1",
+          "slots": [
+            { "code": "01", "status": "Occupied" },
+            { "code": "02", "status": "Booked" },
+            { "code": "03", "status": "Available" },
+            { "code": "04", "status": "Available" },
+            { "code": "05", "status": "Occupied" },
+            { "code": "06", "status": "Available" },
+            { "code": "07", "status": "Available" },
+            { "code": "08", "status": "Booked" },
+            { "code": "09", "status": "Available" },
+            { "code": "10", "status": "Available" },
+            { "code": "11", "status": "Available" },
+            { "code": "12", "status": "Available" }
+          ]
+        },
+        {
+          "name": "Floor 2",
+          "slots": [
+            { "code": "01", "status": "Available" },
+            { "code": "02", "status": "Available" },
+            { "code": "03", "status": "Available" },
+            { "code": "04", "status": "Booked" },
+            { "code": "05", "status": "Available" },
+            { "code": "06", "status": "Available" },
+            { "code": "07", "status": "Occupied" },
+            { "code": "08", "status": "Available" },
+            { "code": "09", "status": "Available" },
+            { "code": "10", "status": "Available" },
+            { "code": "11", "status": "Available" },
+            { "code": "12", "status": "Available" }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "SmartPark Riverside",
+      "address": "Jl. Contoh Taman No. 2, Bandung (data simulasi)",
+      "floors": [
+        {
+          "name": "Floor 1",
+          "slots": [
+            { "code": "01", "status": "Available" },
+            { "code": "02", "status": "Occupied" },
+            { "code": "03", "status": "Available" },
+            { "code": "04", "status": "Available" },
+            { "code": "05", "status": "Booked" },
+            { "code": "06", "status": "Available" },
+            { "code": "07", "status": "Available" },
+            { "code": "08", "status": "Available" },
+            { "code": "09", "status": "Available" },
+            { "code": "10", "status": "Available" },
+            { "code": "11", "status": "Available" },
+            { "code": "12", "status": "Available" }
+          ]
+        }
+      ]
+    }
+  ]
+}

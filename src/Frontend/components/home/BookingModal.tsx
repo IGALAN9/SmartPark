@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useDemo } from "../DemoProvider";
 
 type Slot = {
   _id: string;
@@ -15,6 +16,7 @@ type BookingModalProps = {
 };
 
 export default function BookingModal({ slot, onClose, onSuccess }: BookingModalProps) {
+  const { dispatch } = useDemo();
   const [loading, setLoading] = useState<null | "book" | "cancel">(null);
   const [error, setError] = useState("");
 
@@ -22,18 +24,12 @@ export default function BookingModal({ slot, onClose, onSuccess }: BookingModalP
   const isMyBooking = slot.isBookedByMe;
 
   // Fungsi untuk menangani aksi booking atau cancel
-  const handleAction = async (action: "book" | "cancel") => {
+  const handleAction = (action: "book" | "cancel") => {
     setLoading(action);
     setError("");
     
-    const endpoint = action === "book" 
-      ? `/api/parking-slots/${slot._id}/book`    
-      : `/api/parking-slots/${slot._id}/unbook`;  
-
     try {
-      const res = await fetch(endpoint, { method: "PATCH" });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Aksi gagal");
+      dispatch({ type: action === "book" ? "book" : "unbook", slotId: slot._id });
       
       onSuccess(); 
     } catch (e) {
